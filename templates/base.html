@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Intelligence Platform</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding-bottom: 400px;
+        }
+        
+        header {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        nav a:hover { background: rgba(0, 217, 255, 0.2); }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        
+        .hero { text-align: center; padding: 2rem 0; }
+        .hero h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .hero p { color: rgba(255, 255, 255, 0.7); }
+        
+        .section { margin: 3rem 0; }
+        .section h2 { 
+            font-size: 1.8rem; 
+            margin-bottom: 1.5rem; 
+            color: #00d9ff;
+            border-bottom: 2px solid rgba(0, 217, 255, 0.3);
+            padding-bottom: 0.5rem;
+        }
+        
+        .map-container {
+            height: 500px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        #map { height: 100%; width: 100%; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .stat-value { font-size: 2rem; font-weight: bold; color: #00ff88; }
+        .stat-label { color: rgba(255, 255, 255, 0.6); margin-top: 0.5rem; font-size: 0.9rem; }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+        }
+        .card h3 { color: #00d9ff; margin-bottom: 1rem; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        th { background: rgba(0, 217, 255, 0.1); color: #00d9ff; }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+        }
+        .badge.high { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+        .badge.medium { background: rgba(255, 165, 0, 0.2); color: orange; }
+        .badge.low { background: rgba(255, 0, 0, 0.2); color: #ff4444; }
+        
+        .growth-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #00ff88;
+        }
+        .growth-card h4 { color: #00ff88; margin-bottom: 0.5rem; }
+        
+        select, input {
+            padding: 0.75rem;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: #1a1a2e;
+            color: #fff;
+            margin-right: 0.5rem;
+        }
+        
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        button {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            border: none;
+            border-radius: 5px;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover { opacity: 0.9; }
+        
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        
+        .loading { color: #00d9ff; text-align: center; padding: 2rem; }
+        
+        .chatbot-container {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            width: 350px;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 10px 0 0 0;
+            z-index: 1000;
+            border: 1px solid rgba(0, 217, 255, 0.3);
+        }
+        
+        .chat-header {
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            padding: 1rem;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .chat-messages {
+            height: 280px;
+            overflow-y: auto;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .chat-input {
+            display: flex;
+            padding: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 0.5rem;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        
+        .chat-input button {
+            margin-left: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #00d9ff;
+        }
+        
+        .message { margin: 0.5rem 0; padding: 0.5rem; border-radius: 5px; font-size: 0.9rem; }
+        .message.bot { background: rgba(0, 217, 255, 0.1); border-left: 3px solid #00d9ff; }
+        .message.user { background: rgba(0, 255, 136, 0.1); border-left: 3px solid #00ff88; text-align: right; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">📍 LocationAI</div>
+        <nav>
+            <a href="#heatmap">Heatmap</a>
+            <a href="#growth">Growth</a>
+            <a href="#analysis">Analysis</a>
+        </nav>
+    </header>
+    
+    <style>
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 2000;
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-content {
+        background: #1a1a2e;
+        padding: 2rem;
+        border-radius: 10px;
+        max-width: 400px;
+        width: 90%;
+        border: 1px solid #00d9ff;
+    }
+    .auth-input {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 1rem;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: #0d0d1a;
+        color: #fff;
+        font-size: 1rem;
+    }
+    .auth-input:focus {
+        outline: none;
+        border-color: #00d9ff;
+    }
+    .auth-buttons {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .auth-buttons button {
+        flex: 1;
+        padding: 12px;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+    .auth-buttons button:first-child {
+        background: #00d9ff;
+        color: #1a1a2e;
+    }
+    .btn-register {
+        background: #00ff88;
+        color: #1a1a2e;
+    }
+    .auth-help {
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 1rem;
+        text-align: center;
+    }
+    .auth-help p {
+        color: #aaa;
+        font-size: 0.85rem;
+        margin: 0.25rem 0;
+    }
+    </style>
+    
+    <script>
+        let map, markers = [];
+        let chatOpen = true;
+        let currentCity = 'Pune';
+        let savedSearches = [];
+        
+        function changeCity() {
+            currentCity = document.getElementById('citySelect').value;
+            loadHeatmapData();
+        }
+        
+        function initMap() {
+            map = L.map('map').setView([18.55, 73.85], 11);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap © CARTO'
+            }).addTo(map);
+            loadHeatmapData();
+        }
+        
+        function loadHeatmapData() {
+            fetch('/api/heatmap/?city=' + currentCity)
+                .then(r => r.json())
+                .then(data => {
+                    const areas = data.heatmap_data;
+                    const stats = data.stats;
+                    
+                    document.getElementById('totalAreas').textContent = stats.total_areas;
+                    document.getElementById('avgFootTraffic').textContent = stats.avg_foot_traffic;
+                    document.getElementById('totalOrders').textContent = stats.total_orders.toLocaleString();
+                    document.getElementById('topArea').textContent = stats.top_area;
+                    
+                    setTimeout(function() {
+                        areas.forEach(function(area) {
+                            var color = area.foot_traffic > 70 ? '#00ff88' : area.foot_traffic > 50 ? '#00d9ff' : '#ff6b6b';
+                            var radius = Math.min(area.foot_traffic * 150, 2000);
+                            
+                            var circle = L.circle([area.latitude, area.longitude], {
+                                color: color,
+                                fillColor: color,
+                                fillOpacity: 0.4,
+                                radius: radius
+                            }).addTo(map);
+                            
+                            circle.bindPopup('<b>' + area.name + '</b><br>Foot Traffic: ' + area.foot_traffic + '<br>Daily Orders: ' + area.daily_orders + '<br>Stores: ' + area.existing_stores);
+                            
+                            markers.push(circle);
+                        });
+                    }, 1000);
+                    
+                    var select = document.getElementById('areaSelect');
+                    select.innerHTML = '';
+                    areas.forEach(function(area) {
+                        var opt = document.createElement('option');
+                        opt.value = area.name;
+                        opt.textContent = area.name;
+                        select.appendChild(opt);
+                    });
+                });
+            
+            fetch('/api/growth/?city=' + currentCity)
+                .then(r => r.json())
+                .then(function(data) {
+                    var container = document.getElementById('growthData');
+                    container.innerHTML = data.top_growth_areas.map(function(area, i) {
+                        return '<div class="growth-card"><h4>#' + (i+1) + ' ' + area.area + ' (Score: ' + area.growth_score + ')</h4><p><b>Competition:</b> <span class="badge ' + area.competition_level.toLowerCase() + '">' + area.competition_level + '</span></p><p><b>Foot Traffic:</b> ' + area.foot_traffic + ' | <b>Population:</b> ' + area.population_density.toLocaleString() + '</p>' + (area.recommended_businesses.length ? '<p><b>Best for:</b> ' + area.recommended_businesses.map(function(b) { return b.type; }).join(', ') + '</p>' : '') + '</div>';
+                    }).join('');
+                });
+        }
+        
+        function loadAnalysis() {
+            var area = document.getElementById('areaSelect').value;
+            if (!area) return;
+            
+            var container = document.getElementById('analysisResult');
+            container.innerHTML = '<p class="loading">Analyzing...</p>';
+            
+            fetch('/api/profitability/?area=' + encodeURIComponent(area) + '&store_type=General Store')
+                .then(r => r.json())
+                .then(function(data) {
+                    container.innerHTML = '<div class="analysis-grid"><div class="card"><h3>💰 Profit Estimate</h3><p><b>Monthly Profit:</b> ₹' + data.expected_monthly_profit.toLocaleString() + '</p><p><b>Initial Investment:</b> ₹' + data.investment_breakdown.initial_investment.toLocaleString() + '</p><p><b>Break-even:</b> ' + data.investment_breakdown.break_even_months + ' months</p></div><div class="card"><h3>⚠️ Risk Analysis</h3><p><b>Risk Level:</b> <span class="badge ' + data.risk_level.toLowerCase() + '">' + data.risk_level + '</span></p><p><b>Customer Segment:</b> ' + data.customer_segment + '</p></div><div class="card"><h3>💵 Pricing Strategy</h3><p>' + data.pricing_strategy + '</p></div></div>';
+                });
+        }
+        
+        function toggleChat() {
+            chatOpen = !chatOpen;
+            document.getElementById('chatMessages').style.display = chatOpen ? 'block' : 'none';
+            document.getElementById('chatToggle').textContent = chatOpen ? '▼' : '▲';
+        }
+        
+        function handleChatKeyPress(e) { if (e.key === 'Enter') sendMessage(); }
+        
+        function sendMessage() {
+            var input = document.getElementById('chatInput');
+            var message = input.value.trim();
+            if (!message) return;
+            
+            addMessage(message, 'user');
+            input.value = '';
+            
+            fetch('/api/chatbot/chat/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: message})
+            })
+            .then(r => r.json())
+            .then(function(data) { addMessage(data.response, 'bot'); })
+            .catch(function() { addMessage('Error. Please try again.', 'bot'); });
+        }
+        
+        function addMessage(text, sender) {
+            var container = document.getElementById('chatMessages');
+            var div = document.createElement('div');
+            div.className = 'message ' + sender;
+            div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        window.onload = function() {
+            initMap();
+        };
+    </script>
+    
+    <div class="container">
+        <div class="hero">
+            <h1>AI-Powered Retail Location Intelligence</h1>
+            <p>Find the best locations for your business with AI-driven insights</p>
+            <div style="margin-top: 1rem;">
+                <select id="citySelect" onchange="changeCity()">
+                    <option value="Pune">Pune</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Delhi">Delhi</option>
+                    <option value="Bangalore">Bangalore</option>
+                </select>
+                <span style="color: rgba(255,255,255,0.6); font-size: 0.9rem;">Select city to filter</span>
+            </div>
+        </div>
+        
+        <div class="section" id="heatmap">
+            <h2>🗺️ Heatmap Analysis</h2>
+            <div style="margin-bottom: 1rem; padding: 0.5rem; background: rgba(255,255,255,0.05); border-radius: 5px;">
+                <span style="color: #aaa; margin-right: 1rem;">Legend:</span>
+                <span style="color: #00ff88; margin-right: 1rem;">● High (>70)</span>
+                <span style="color: #00d9ff; margin-right: 1rem;">● Medium (50-70)</span>
+                <span style="color: #ff6b6b;">● Low (<50)</span>
+            </div>
+            <div class="stats" id="stats">
+                <div class="stat-card"><div class="stat-value" id="totalAreas">-</div><div class="stat-label">Total Areas</div></div>
+                <div class="stat-card"><div class="stat-value" id="avgFootTraffic">-</div><div class="stat-label">Avg Foot Traffic</div></div>
+                <div class="stat-card"><div class="stat-value" id="totalOrders">-</div><div class="stat-label">Daily Orders</div></div>
+                <div class="stat-card"><div class="stat-value" id="topArea">-</div><div class="stat-label">Top Area</div></div>
+            </div>
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <div class="section" id="growth">
+            <h2>🔥 Top Growing Opportunities</h2>
+            <div id="growthData">
+                <p class="loading">Loading growth data...</p>
+            </div>
+        </div>
+        
+        <div class="section" id="analysis">
+            <h2>📊 Detailed Analysis</h2>
+            <div style="margin-bottom: 1rem;">
+                <select id="areaSelect">
+                    <option value="">Select Area</option>
+                </select>
+                <button onclick="loadAnalysis()">Analyze</button>
+            </div>
+            <div id="analysisResult">
+                <p style="color: rgba(255,255,255,0.6);">Select an area to see detailed analysis</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="chatbot-container">
+        <div class="chat-header" onclick="toggleChat()">
+            <span>🤖 Location Assistant</span>
+            <span id="chatToggle">▼</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">Hello! Ask me about:
+• Best areas to open a business
+• Expected profits
+• Growth opportunities</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Ask a question..." onkeypress="handleChatKeyPress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+let map, markers = [];
+        let chatOpen = true;
+        let currentCity = 'Pune';
+        let savedSearches = [];
+        
+        function loadAnalysis() {
+            const area = document.getElementById('areaSelect').value;
+            if (!area) return;
+            
+            const container = document.getElementById('analysisResult');
+            container.innerHTML = '<p class="loading">Analyzing...</p>';
+            
+            fetch(`/api/profitability/?area=${encodeURIComponent(area)}&store_type=General Store`)
+                .then(r => r.json())
+                .then(data => {
+                    container.innerHTML = `
+                        <div class="analysis-grid">
+                            <div class="card">
+                                <h3>💰 Profit Estimate</h3>
+                                <p><b>Monthly Profit:</b> ₹${data.expected_monthly_profit.toLocaleString()}</p>
+                                <p><b>Initial Investment:</b> ₹${data.investment_breakdown.initial_investment.toLocaleString()}</p>
+                                <p><b>Break-even:</b> ${data.investment_breakdown.break_even_months} months</p>
+                            </div>
+                            <div class="card">
+                                <h3>⚠️ Risk Analysis</h3>
+                                <p><b>Risk Level:</b> <span class="badge ${data.risk_level.toLowerCase()}">${data.risk_level}</span></p>
+                                <p><b>Customer Segment:</b> ${data.customer_segment}</p>
+                            </div>
+                            <div class="card">
+                                <h3>💵 Pricing Strategy</h3>
+                                <p>${data.pricing_strategy}</p>
+                            </div>
+                            <div class="card">
+                                <button onclick="saveSearch('${area}')" style="width:100%;">💾 Save This Search</button>
+                            </div>
+                        </div>
+                    `;
+                });
+        }
+        
+        function saveSearch(area) {
+            if (!isLoggedIn) {
+                alert('Please login to save searches');
+                showLoginModal();
+                return;
+            }
+            
+            const search = { area: area, city: currentCity, date: new Date().toLocaleDateString() };
+            savedSearches.push(search);
+            updateSavedUI();
+            alert('Search saved!');
+        }
+        
+        function updateSavedUI() {
+            const section = document.getElementById('savedSearches');
+            const list = document.getElementById('savedList');
+            
+            if (isLoggedIn) {
+                section.style.display = 'block';
+                if (savedSearches.length === 0) {
+                    list.innerHTML = '<p style="color:#aaa;">No saved searches yet</p>';
+                } else {
+                    list.innerHTML = savedSearches.map((s, i) => `
+                        <div style="padding:0.5rem; background:rgba(255,255,255,0.05); margin-bottom:0.5rem; border-radius:5px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <b>${s.area}</b> <span style="color:#aaa;">(${s.city})</span>
+                                <br><small style="color:#aaa;">${s.date}</small>
+                            </div>
+                            <button onclick="loadSaved('${s.area}')" style="padding:0.25rem 0.5rem; font-size:0.8rem;">Load</button>
+                        </div>
+                    `).join('');
+                }
+            } else {
+                section.style.display = 'none';
+            }
+        }
+        
+        function loadSaved(area) {
+            document.getElementById('areaSelect').value = area;
+            loadAnalysis();
+        }
+        
+        function toggleChat() {
+            chatOpen = !chatOpen;
+            document.getElementById('chatMessages').style.display = chatOpen ? 'block' : 'none';
+            document.getElementById('chatToggle').textContent = chatOpen ? '▼' : '▲';
+        }
+        
+        function handleChatKeyPress(e) { if (e.key === 'Enter') sendMessage(); }
+        
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addMessage(message, 'user');
+            input.value = '';
+            
+            fetch('/api/chatbot/chat/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: message})
+            })
+            .then(r => r.json())
+            .then(data => addMessage(data.response, 'bot'))
+            .catch(() => addMessage('Error. Please try again.', 'bot'));
+        }
+        
+        function addMessage(text, sender) {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        window.onload = function() {
+            initMap();
+        };
+    </script>
+</body>
+</html>
